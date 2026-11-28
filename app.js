@@ -1,13 +1,14 @@
 import { shuffle, pickOne } from './pick.js';
 import { cleanItems, MAX_ITEMS, MAX_LENGTH, MIN_ITEMS } from './list.js';
-import { loadLast, saveLast } from './store.js';
-import { machineSVG, turnMachine } from './capsule.js';
+import { loadLists, saveLists, pushList, MAX_LISTS } from './store.js';
+import { machineSVG, capsuleSVG, turnMachine } from './capsule.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 
 const screens = {
   home: $('screen-home'),
+  lists: $('screen-lists'),
   write: $('screen-write'),
   pick: $('screen-pick'),
   capsule: $('screen-capsule'),
@@ -23,8 +24,8 @@ const state = {
   hidden: [], // 선택지마다 숨긴 항목(섞인 순서)
   selected: -1,
   busy: false,
-  lastItems: null, // 저장된 마지막 목록 (없거나 깨졌으면 null)
-  useLast: false, // 홈의 "지난 목록 불러오기"가 켜졌는지
+  lists: [], // 지난 목록들. 최근 것이 앞
+  writeMode: 'play', // 적기 화면: 'play' 뽑으러 가기 | 'save' 지난 목록 관리에서 새 목록 저장
   seq: 0, // 화면을 바꿀 때마다 늘어난다. 연출 도중 화면을 떠나면 늦게 도착한 결과를 버린다
 };
 
@@ -32,42 +33,144 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 function show(name) {
   state.seq++;
+  closeMenu();
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   window.scrollTo(0, 0);
 }
 
 /* ---------- 홈 ---------- */
 
+const summary = ([a, b, ...rest]) => `${a} · ${b}${rest.length ? ` 외 ${rest.length}개` : ''}`;
+
+// 깨졌거나 지금 규칙(2~20개 등)에 안 맞는 목록은 빼고 읽는다
+function readLists() {
+  return loadLists()
+    .map(cleanItems)
+    .filter((r) => r.ok)
+    .map((r) => r.items);
+}
+
+function remember(items) {
+  state.lists = pushList(readLists(), items);
+  saveLists(state.lists);
+}
+
 function enterHome() {
-  const last = loadLast();
-  const restored = last ? cleanItems(last.items) : null;
-  state.lastItems = restored?.ok ? restored.items : null;
-  state.useLast = false;
-  renderLastLink();
+  state.lists = readLists();
+  renderLastSelect();
   show('home');
 }
 
-function renderLastLink() {
-  const btn = $('last-list');
-  btn.hidden = !state.lastItems;
-  if (!state.lastItems) return;
-  const [a, b, ...rest] = state.lastItems;
-  const summary = `${a} · ${b}${rest.length ? ` 외 ${rest.length}개` : ''}`;
-  btn.textContent = state.useLast ? `✓ 지난 목록으로 (${summary})` : `지난 목록 불러오기 (${summary})`;
-  btn.setAttribute('aria-pressed', String(state.useLast));
+// 지난 목록 드롭다운. "새로 적기"면 적기 화면이 빈 칸으로 열린다 (DEC-006)
+const lastSelect = $('last-select');
+
+function renderLastSelect() {
+  $('last-pick').hidden = !state.lists.length;
+  lastSelect.replaceChildren(
+    new Option('새로 적기', ''),
+    ...state.lists.map((items, i) => new Option(summary(items), String(i))),
+  );
+  lastSelect.value = '';
+  markLastSelect();
 }
 
-$('last-list').addEventListener('click', () => {
-  state.useLast = !state.useLast;
-  renderLastLink();
-});
+const markLastSelect = () => $('last-pick').classList.toggle('on', lastSelect.value !== '');
+lastSelect.addEventListener('change', markLastSelect);
 
 document.querySelector('.modes').addEventListener('click', (e) => {
   const mode = e.target.closest('.mode');
   if (!mode) return;
   state.shape = mode.dataset.shape;
-  enterWrite(state.useLast ? state.lastItems : []);
+  const i = lastSelect.value;
+  enterWrite(i === '' ? [] : state.lists[Number(i)]);
 });
+
+/* ---------- 앱 메뉴 ---------- */
+
+const menu = $('app-menu');
+const hasPopover = 'popover' in HTMLElement.prototype;
+
+function closeMenu() {
+  if (hasPopover && menu.matches(':popover-open')) menu.hidePopover();
+}
+
+if (hasPopover) {
+  // 설치 안내 배너 때문에 ☰ 위치가 바뀌므로 열 때마다 버튼 아래에 붙인다
+  menu.addEventListener('beforetoggle', (e) => {
+    if (e.newState !== 'open') return;
+    const r = $('menu-btn').getBoundingClientRect();
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
+  });
+} else {
+  // popover를 모르는 브라우저: 메뉴 항목이 하나뿐이라 바로 관리 화면으로
+  $('menu-btn').addEventListener('click', () => enterLists());
+}
+$('menu-lists').addEventListener('click', () => enterLists());
+
+/* ---------- 지난 목록 관리 ---------- */
+
+const savedList = $('saved-lists');
+
+function enterLists() {
+  hideToast();
+  state.lists = readLists();
+  renderLists();
+  show('lists');
+}
+
+function renderLists() {
+  savedList.replaceChildren(
+    ...state.lists.map((items, i) => {
+      const li = document.createElement('li');
+      li.className = 'saved-row';
+      li.innerHTML = `<span class="saved-text"></span><button class="del" type="button">×</button>`;
+      li.querySelector('.saved-text').textContent = items.join(' · ');
+      const del = li.querySelector('.del');
+      del.dataset.index = i;
+      del.setAttribute('aria-label', `${summary(items)} 지우기`);
+      return li;
+    }),
+  );
+  $('lists-msg').textContent = state.lists.length
+    ? `${state.lists.length}개 저장됨 (최대 ${MAX_LISTS}개, 넘치면 오래된 것부터 지워져요)`
+    : '저장된 목록이 없어요';
+}
+
+// 지우면 곧바로 저장하고, 잠깐 되돌리기 토스트를 띄운다. 마지막으로 지운 것 하나만 되돌린다.
+const TOAST_MS = 4000;
+let removed = null; // { items, index }
+let toastTimer = 0;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  $('toast').hidden = true;
+  removed = null;
+}
+
+savedList.addEventListener('click', (e) => {
+  const del = e.target.closest('.del');
+  if (!del) return;
+  const index = Number(del.dataset.index);
+  const [items] = state.lists.splice(index, 1);
+  saveLists(state.lists);
+  renderLists();
+  removed = { items, index };
+  $('toast-text').textContent = `‘${summary(items)}’ 지웠어요`;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, TOAST_MS);
+});
+
+$('undo').addEventListener('click', () => {
+  if (!removed) return;
+  state.lists.splice(removed.index, 0, removed.items);
+  saveLists(state.lists);
+  renderLists();
+  hideToast();
+});
+
+$('add-list').addEventListener('click', () => enterWrite([], 'save'));
 
 for (const btn of document.querySelectorAll('[data-home]')) btn.addEventListener('click', enterHome);
 
@@ -75,7 +178,13 @@ for (const btn of document.querySelectorAll('[data-home]')) btn.addEventListener
 
 const list = $('item-list');
 
-function enterWrite(prefill = []) {
+function enterWrite(prefill = [], mode = 'play') {
+  state.writeMode = mode;
+  const save = mode === 'save';
+  $('write-title').textContent = save ? '새 목록을 적어요' : '뽑을 것을 적어요';
+  $('start').textContent = save ? '저장' : '뽑으러 가기';
+  $('write-back').textContent = save ? '‹ 목록' : '‹ 홈';
+  $('write-back').setAttribute('aria-label', save ? '지난 목록 관리로' : '홈으로');
   list.replaceChildren();
   const rows = Math.max(MIN_ITEMS, prefill.length);
   for (let i = 0; i < rows; i++) addRow(prefill[i] ?? '');
@@ -124,7 +233,8 @@ function validate() {
   } else if (result.items.length < MIN_ITEMS) {
     msg.textContent = `${MIN_ITEMS}개 이상 적으면 뽑을 수 있어요`;
   } else {
-    msg.textContent = `${result.items.length}개 중에서 뽑아요`;
+    msg.textContent =
+      state.writeMode === 'save' ? `${result.items.length}개를 저장해요` : `${result.items.length}개 중에서 뽑아요`;
   }
   msg.classList.toggle('error', result.dupRows.length > 0);
   $('start').disabled = !result.ok;
@@ -152,6 +262,8 @@ list.addEventListener('keydown', (e) => {
   else e.target.blur();
 });
 
+$('write-back').addEventListener('click', () => (state.writeMode === 'save' ? enterLists() : enterHome()));
+
 $('add-item').addEventListener('click', () => {
   if (list.children.length >= MAX_ITEMS) return;
   addRow().focus();
@@ -161,8 +273,9 @@ $('add-item').addEventListener('click', () => {
 $('start').addEventListener('click', () => {
   const result = validate();
   if (!result.ok) return;
+  remember(result.items);
+  if (state.writeMode === 'save') return enterLists();
   state.items = result.items;
-  saveLast({ items: state.items, shape: state.shape });
   enterPlay();
 });
 
@@ -318,9 +431,14 @@ function showResult(item, capsuleColor) {
   const stage = $('result-stage');
   const fresh = stage.cloneNode(true);
   stage.replaceWith(fresh);
-  fresh.classList.toggle('capsule', state.shape === 'capsule');
-  if (capsuleColor) fresh.style.setProperty('--capsule', capsuleColor);
+  const capsule = state.shape === 'capsule';
+  fresh.classList.toggle('capsule', capsule);
   $('result-text').textContent = item;
+  $('paper-text').textContent = item;
+  // 캡슐: 동그란 캡슐의 뚜껑이 열리고 결과가 적힌 종이가 올라온다
+  const art = $('result-capsule');
+  art.querySelector('svg')?.remove();
+  if (capsule) art.insertAdjacentHTML('beforeend', capsuleSVG(capsuleColor ?? CUP_COLORS[0]));
   show('result');
   burstConfetti(fresh);
 }

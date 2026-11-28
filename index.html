@@ -35,27 +35,50 @@
 
     <main class="app">
       <section id="screen-home" class="screen" hidden>
+        <button id="menu-btn" class="menu-btn" type="button" popovertarget="app-menu" aria-label="메뉴">☰</button>
+        <div id="app-menu" class="app-menu" popover>
+          <button id="menu-lists" type="button">지난 목록 관리</button>
+        </div>
         <div class="home-head">
           <h1 class="home-title">랜덤뽑기</h1>
           <p class="home-sub">어떻게 뽑을까?</p>
         </div>
         <div class="modes">
-          <button class="mode" type="button" data-shape="cup">
-            <span id="art-cup" class="mode-art"></span>
-            <span class="mode-name">종이컵</span>
-          </button>
           <button class="mode" type="button" data-shape="capsule">
             <span id="art-capsule" class="mode-art"></span>
             <span class="mode-name">캡슐</span>
           </button>
+          <button class="mode" type="button" data-shape="cup">
+            <span id="art-cup" class="mode-art"></span>
+            <span class="mode-name">종이컵</span>
+          </button>
         </div>
-        <button id="last-list" class="last-list" type="button" aria-pressed="false" hidden></button>
+        <label id="last-pick" class="last-pick" hidden>
+          <span class="last-pick-label">지난 목록</span>
+          <select id="last-select"></select>
+        </label>
+      </section>
+
+      <section id="screen-lists" class="screen" hidden>
+        <div class="head-row">
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+          <h1 class="title">지난 목록 관리</h1>
+        </div>
+        <ul id="saved-lists" class="saved-lists"></ul>
+        <p id="lists-msg" class="msg"></p>
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+          <span id="toast-text"></span>
+          <button id="undo" type="button">되돌리기</button>
+        </div>
+        <div class="actions">
+          <button id="add-list" class="btn btn-primary" type="button">+ 새 목록</button>
+        </div>
       </section>
 
       <section id="screen-write" class="screen" hidden>
         <div class="head-row">
-          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
-          <h1 class="title">뽑을 것을 적어요</h1>
+          <button id="write-back" class="btn-small btn-home" type="button" aria-label="홈으로">‹ 홈</button>
+          <h1 id="write-title" class="title">뽑을 것을 적어요</h1>
         </div>
         <ol id="item-list" class="item-list"></ol>
         <button id="add-item" class="btn-ghost" type="button">+ 칸 추가</button>
@@ -97,8 +120,12 @@
         </div>
         <div id="result-stage" class="result-stage">
           <p class="wow">와~</p>
+          <div id="result-capsule" class="result-capsule">
+            <div class="slip-window">
+              <div class="paper"><span id="paper-text"></span></div>
+            </div>
+          </div>
           <div class="result-card">
-            <span class="lid" aria-hidden="true"></span>
             <svg class="sparkles" viewBox="0 0 200 120" aria-hidden="true">
               <g filter="url(#wobble)" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round">
                 <path d="M18 18 L6 8" /><path d="M14 46 L0 44" /><path d="M30 6 L26 -6" />
