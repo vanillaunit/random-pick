@@ -60,7 +60,7 @@ async function networkFirst(event) {
   // GitHub Pages의 10분 HTTP 캐시를 건너뛰고 서버에 다시 확인한다(바뀐 게 없으면 304로 가볍게 끝남).
   const network = fetch(key, { cache: 'no-cache', credentials: 'same-origin' }).then(async (res) => {
     if (!res.ok) return res;
-    const clean = res.redirected ? await withoutRedirect(res) : res;
+    const clean = await rebuild(res);
     event.waitUntil(cache.put(key, clean.clone()));
     return clean;
   });
@@ -77,8 +77,13 @@ async function networkFirst(event) {
   }
 }
 
-// iOS 사파리는 리다이렉트를 거친 응답을 페이지 응답으로 쓰면 오류를 낸다. 본문만 옮겨 새 응답을 만든다.
-async function withoutRedirect(res) {
+// 응답을 새로 만들어 넘긴다. 두 가지 때문이다.
+// - Pages의 max-age=600을 no-cache로 바꾼다. 그대로 두면 탭이 JS·CSS를 메모리에 10분 들고 있어,
+//   같은 탭 새로고침이 서비스 워커를 거치지 않고 옛 파일을 쓴다(새 탭에서만 새 버전이 보임).
+// - iOS 사파리는 리다이렉트를 거친 응답을 페이지 응답으로 쓰면 오류를 낸다. 새로 만들면 그 표시가 빠진다.
+async function rebuild(res) {
+  const headers = new Headers(res.headers);
+  headers.set('Cache-Control', 'no-cache');
   const body = await res.blob();
-  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+  return new Response(body, { status: res.status, statusText: res.statusText, headers });
 }
