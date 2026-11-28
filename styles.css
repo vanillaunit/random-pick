@@ -188,6 +188,11 @@ button {
 }
 
 /* ---------- 적기 ---------- */
+/* "뽑으러 가기"는 목록 길이와 상관없이 화면 맨 아래에 붙는다 (DEC-004) */
+#screen-write .actions {
+  margin-top: auto;
+}
+
 .item-list {
   flex: 0 1 auto;
   min-height: 0;
