@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>랜덤뽑기</title>
+    <meta name="theme-color" content="#fffaf0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="랜덤뽑기" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <!-- 손그림 느낌: 선을 살짝 흔드는 필터. 모든 인라인 SVG가 같이 쓴다. -->
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" />
+        <feDisplacementMap in="SourceGraphic" scale="2.5" />
+      </filter>
+    </svg>
+
+    <aside id="install-banner" class="banner" hidden>
+      <p>
+        <strong>홈 화면에 추가하면 앱처럼 쓸 수 있어요.</strong><br />
+        아래 공유 버튼 <span class="share-icon" aria-label="공유">⬆︎</span> → ‘홈 화면에 추가’.
+        홈 화면 앱에서는 목록을 새로 적어야 해요.
+      </p>
+      <button id="banner-close" class="banner-close" type="button" aria-label="안내 닫기">×</button>
+    </aside>
+
+    <main class="app">
+      <section id="screen-write" class="screen" hidden>
+        <h1 class="title">뽑을 것을 적어요</h1>
+        <ol id="item-list" class="item-list"></ol>
+        <button id="add-item" class="btn-ghost" type="button">+ 칸 추가</button>
+        <p id="write-msg" class="msg" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="start" class="btn btn-primary" type="button">뽑으러 가기</button>
+        </div>
+      </section>
+
+      <section id="screen-pick" class="screen" hidden>
+        <div class="head-row">
+          <h1 class="title">골라봐!</h1>
+          <button id="pick-edit" class="btn-small" type="button">목록 바꾸기</button>
+        </div>
+        <div id="board" class="board" role="radiogroup" aria-label="선택지"></div>
+        <div class="actions">
+          <button id="choose" class="btn btn-primary" type="button" disabled>선택</button>
+        </div>
+      </section>
+
+      <section id="screen-result" class="screen" hidden>
+        <div id="result-stage" class="result-stage">
+          <p class="wow">와~</p>
+          <div class="result-card">
+            <svg class="sparkles" viewBox="0 0 200 120" aria-hidden="true">
+              <g filter="url(#wobble)" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round">
+                <path d="M18 18 L6 8" /><path d="M14 46 L0 44" /><path d="M30 6 L26 -6" />
+                <path d="M182 18 L194 8" /><path d="M186 46 L200 44" /><path d="M170 6 L174 -6" />
+                <path d="M16 96 L4 106" /><path d="M184 96 L196 106" />
+              </g>
+            </svg>
+            <span id="result-text" class="result-text"></span>
+          </div>
+          <p class="popper" aria-hidden="true">🎉</p>
+        </div>
+        <div class="actions two">
+          <button id="again" class="btn btn-primary" type="button">다시 뽑기</button>
+          <button id="result-edit" class="btn" type="button">목록 바꾸기</button>
+        </div>
+      </section>
+    </main>
+
+    <footer id="version" class="version"></footer>
+  </body>
+</html>
