@@ -12,6 +12,7 @@ const FILES = [
   './list.js',
   './store.js',
   './capsule.js',
+  './sound.js',
   './version.js',
   './manifest.webmanifest',
   './icons/icon.svg',

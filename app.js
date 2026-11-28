@@ -2,6 +2,7 @@ import { shuffle, pickOne } from './pick.js';
 import { cleanItems, MAX_ITEMS, MAX_LENGTH, MIN_ITEMS } from './list.js';
 import { loadLists, saveLists, pushList, MAX_LISTS } from './store.js';
 import { machineSVG, capsuleSVG, turnMachine } from './capsule.js';
+import { play, setSound, soundOn, unlock } from './sound.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -91,22 +92,48 @@ const menu = $('app-menu');
 const hasPopover = 'popover' in HTMLElement.prototype;
 
 function closeMenu() {
-  if (hasPopover && menu.matches(':popover-open')) menu.hidePopover();
+  if (!hasPopover) menu.hidden = true;
+  else if (menu.matches(':popover-open')) menu.hidePopover();
+}
+
+// 설치 안내 배너 때문에 ☰ 위치가 바뀌므로 열 때마다 버튼 아래에 붙인다
+function placeMenu() {
+  const r = $('menu-btn').getBoundingClientRect();
+  menu.style.top = `${r.bottom + 6}px`;
+  menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
 }
 
 if (hasPopover) {
-  // 설치 안내 배너 때문에 ☰ 위치가 바뀌므로 열 때마다 버튼 아래에 붙인다
   menu.addEventListener('beforetoggle', (e) => {
-    if (e.newState !== 'open') return;
-    const r = $('menu-btn').getBoundingClientRect();
-    menu.style.top = `${r.bottom + 6}px`;
-    menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
+    if (e.newState === 'open') placeMenu();
   });
 } else {
-  // popover를 모르는 브라우저: 메뉴 항목이 하나뿐이라 바로 관리 화면으로
-  $('menu-btn').addEventListener('click', () => enterLists());
+  // popover를 모르는 브라우저: hidden으로 열고 닫는다. 메뉴 밖을 누르면 닫힌다.
+  menu.hidden = true;
+  $('menu-btn').addEventListener('click', () => {
+    placeMenu();
+    menu.hidden = !menu.hidden;
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !e.target.closest('#app-menu, #menu-btn')) menu.hidden = true;
+  });
 }
 $('menu-lists').addEventListener('click', () => enterLists());
+
+function renderSound() {
+  $('sound-state').textContent = soundOn() ? '켜짐' : '꺼짐';
+  $('menu-sound').setAttribute('aria-checked', String(soundOn()));
+}
+
+$('menu-sound').addEventListener('click', () => {
+  setSound(!soundOn());
+  renderSound();
+  play('pop');
+});
+
+// iOS는 화면을 누르는 순간에만 소리를 열어 준다. 모든 탭보다 먼저 받는다.
+document.addEventListener('touchend', unlock, true);
+document.addEventListener('click', unlock, true);
 
 /* ---------- 지난 목록 관리 ---------- */
 
@@ -368,6 +395,7 @@ board.addEventListener('click', (e) => {
     el.setAttribute('aria-checked', String(on));
   }
   $('choose').disabled = false;
+  play('pop');
 });
 
 $('choose').addEventListener('click', () => {
@@ -378,6 +406,7 @@ $('choose').addEventListener('click', () => {
   const choice = board.children[state.selected];
   choice.querySelector('.slip').textContent = item;
   board.classList.add('revealing');
+  play('lift');
   const seq = state.seq;
   setTimeout(() => {
     if (seq === state.seq) showResult(item);
@@ -406,11 +435,14 @@ async function turn() {
   const seq = state.seq;
   const item = pickOne(state.items);
   const color = CUP_COLORS[Math.floor(Math.random() * CUP_COLORS.length)]; // 캡슐 색은 장식
+  play('crank');
   if (!reducedMotion()) {
     try {
       await turnMachine(machineStage, color, () => {
         machineMsg.textContent = '우와 나왔다!';
         machineMsg.classList.add('on');
+        play('pop');
+        play('open', 0.8); // 잠깐 멈춘 뒤 뚜껑이 열린다 (turnMachine)
       });
     } catch {
       // 연출이 끊겨도 결과는 보여 준다
@@ -441,6 +473,9 @@ function showResult(item, capsuleColor) {
   if (capsule) art.insertAdjacentHTML('beforeend', capsuleSVG(capsuleColor ?? CUP_COLORS[0]));
   show('result');
   burstConfetti(fresh);
+  // 캡슐은 결과 화면에서 뚜껑이 열리고(0.35초) 종이가 올라온 뒤에 빵빠레
+  if (capsule) play('open', 0.35);
+  play('tada', capsule ? 1.1 : 0.15);
 }
 
 function burstConfetti(container) {
@@ -491,6 +526,7 @@ function setupBanner() {
 
 function start() {
   $('version').textContent = `v${VERSION}`;
+  renderSound();
   setupBanner();
   $('art-cup').innerHTML = cupSVG(CUP_COLORS[0]);
   $('art-capsule').innerHTML = machineSVG(7, CUP_COLORS);

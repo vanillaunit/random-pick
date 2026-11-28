@@ -342,6 +342,8 @@ button {
 }
 .app-menu button {
   display: block;
+  width: 100%;
+  text-align: left;
   min-height: 44px;
   padding: 0 16px;
   border: none;
@@ -349,6 +351,13 @@ button {
   background: none;
   font-size: 16px;
   font-weight: 700;
+}
+.app-menu[hidden] {
+  display: none;
+}
+#sound-state {
+  margin-left: 6px;
+  color: var(--muted);
 }
 .app-menu button:active {
   background: #f3ede0;
