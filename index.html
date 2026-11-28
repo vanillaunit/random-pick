@@ -34,8 +34,29 @@
     </aside>
 
     <main class="app">
+      <section id="screen-home" class="screen" hidden>
+        <div class="home-head">
+          <h1 class="home-title">랜덤뽑기</h1>
+          <p class="home-sub">어떻게 뽑을까?</p>
+        </div>
+        <div class="modes">
+          <button class="mode" type="button" data-shape="cup">
+            <span id="art-cup" class="mode-art"></span>
+            <span class="mode-name">종이컵</span>
+          </button>
+          <button class="mode" type="button" data-shape="capsule">
+            <span id="art-capsule" class="mode-art"></span>
+            <span class="mode-name">캡슐</span>
+          </button>
+        </div>
+        <button id="last-list" class="last-list" type="button" aria-pressed="false" hidden></button>
+      </section>
+
       <section id="screen-write" class="screen" hidden>
-        <h1 class="title">뽑을 것을 적어요</h1>
+        <div class="head-row">
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+          <h1 class="title">뽑을 것을 적어요</h1>
+        </div>
         <ol id="item-list" class="item-list"></ol>
         <button id="add-item" class="btn-ghost" type="button">+ 칸 추가</button>
         <p id="write-msg" class="msg" role="status" aria-live="polite"></p>
@@ -46,6 +67,7 @@
 
       <section id="screen-pick" class="screen" hidden>
         <div class="head-row">
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
           <h1 class="title">골라봐!</h1>
           <button id="pick-edit" class="btn-small" type="button">목록 바꾸기</button>
         </div>
@@ -55,10 +77,28 @@
         </div>
       </section>
 
+      <section id="screen-capsule" class="screen" hidden>
+        <div class="head-row">
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+          <h1 class="title">돌려봐!</h1>
+          <button id="capsule-edit" class="btn-small" type="button">목록 바꾸기</button>
+        </div>
+        <div id="machine-stage" class="machine-stage">
+          <p id="machine-msg" class="machine-msg" aria-live="polite"></p>
+        </div>
+        <div class="actions">
+          <button id="turn" class="btn btn-primary" type="button">돌리기</button>
+        </div>
+      </section>
+
       <section id="screen-result" class="screen" hidden>
+        <div class="head-row">
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+        </div>
         <div id="result-stage" class="result-stage">
           <p class="wow">와~</p>
           <div class="result-card">
+            <span class="lid" aria-hidden="true"></span>
             <svg class="sparkles" viewBox="0 0 200 120" aria-hidden="true">
               <g filter="url(#wobble)" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round">
                 <path d="M18 18 L6 8" /><path d="M14 46 L0 44" /><path d="M30 6 L26 -6" />

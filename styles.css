@@ -125,7 +125,13 @@ button {
   margin-bottom: 8px;
 }
 .head-row .title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
+}
+.btn-home {
+  flex: none;
+  padding: 0 12px;
 }
 
 .actions {
@@ -184,6 +190,91 @@ button {
   color: var(--muted);
 }
 .btn-ghost[hidden] {
+  display: none;
+}
+
+/* ---------- 홈 ---------- */
+#screen-home {
+  justify-content: center;
+  gap: 22px;
+  padding-bottom: 28px;
+}
+.home-head {
+  text-align: center;
+}
+.home-title {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+.home-sub {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 10px 14px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  touch-action: manipulation;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.mode:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.mode-art {
+  display: block;
+  width: 100%;
+  height: 150px;
+}
+.mode-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mode .check {
+  display: none;
+}
+.mode-name {
+  font-size: 22px;
+  font-weight: 900;
+}
+.last-list {
+  align-self: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px dashed var(--ink);
+  border-radius: 999px;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.last-list[aria-pressed='true'] {
+  border-style: solid;
+  background: var(--accent);
+  color: var(--ink);
+}
+.last-list[hidden] {
   display: none;
 }
 
@@ -365,6 +456,62 @@ button {
   }
 }
 
+/* ---------- 캡슐 기계 ---------- */
+.machine-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 4px 0;
+}
+.machine-stage .machine-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.knob {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.out-capsule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.out-capsule svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.out-capsule .lid {
+  transform-box: view-box;
+  transform-origin: 90px 50px;
+}
+.machine-msg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 0 6px var(--paper), 0 0 3px var(--paper);
+  opacity: 0;
+  pointer-events: none;
+}
+.machine-msg.on {
+  opacity: 1;
+  animation: wow 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
 /* ---------- 결과 ---------- */
 .result-stage {
   position: relative;
@@ -377,6 +524,8 @@ button {
   gap: 18px;
 }
 .wow {
+  position: relative;
+  z-index: 3;
   margin: 0;
   font-size: 34px;
   font-weight: 900;
@@ -454,6 +603,38 @@ button {
   border-radius: 2px;
   pointer-events: none;
   z-index: 5;
+}
+
+/* 캡슐로 뽑았을 때: 카드가 캡슐 아랫반쪽이 되고 윗반쪽이 열린다 */
+.result-card .lid {
+  display: none;
+}
+.result-stage.capsule .result-card {
+  margin-top: 110px;
+  padding: 26px 20px 44px;
+  border-radius: 20px 20px 50% 50% / 20px 20px 70% 70%;
+}
+.result-stage.capsule .result-card .lid {
+  display: block;
+  position: absolute;
+  left: -3.5px;
+  right: -3.5px;
+  bottom: 100%;
+  height: 74px;
+  border: 3.5px solid var(--ink);
+  border-radius: 50% 50% 10px 10px / 100% 100% 10px 10px;
+  background: var(--capsule, #ffd6e0);
+  box-shadow: 5px 5px 0 var(--ink);
+  transform-origin: 100% 100%;
+  animation: lid-open 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 0.15s both;
+}
+@keyframes lid-open {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translate(-4px, -14px) rotate(12deg);
+  }
 }
 
 /* ---------- 버전 ---------- */

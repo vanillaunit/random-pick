@@ -11,6 +11,7 @@ const FILES = [
   './pick.js',
   './list.js',
   './store.js',
+  './capsule.js',
   './version.js',
   './manifest.webmanifest',
   './icons/icon.svg',

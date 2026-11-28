@@ -1,27 +1,75 @@
-import { shuffle } from './pick.js';
+import { shuffle, pickOne } from './pick.js';
 import { cleanItems, MAX_ITEMS, MAX_LENGTH, MIN_ITEMS } from './list.js';
 import { loadLast, saveLast } from './store.js';
+import { machineSVG, turnMachine } from './capsule.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 
-const screens = { write: $('screen-write'), pick: $('screen-pick'), result: $('screen-result') };
+const screens = {
+  home: $('screen-home'),
+  write: $('screen-write'),
+  pick: $('screen-pick'),
+  capsule: $('screen-capsule'),
+  result: $('screen-result'),
+};
 const CUP_COLORS = ['#ffd6e0', '#fff1b8', '#cdeccd', '#cfe6ff', '#e6d9ff', '#ffe0c2'];
 const PLACEHOLDERS = ['치킨', '피자'];
 const REVEAL_MS = 1300;
 
 const state = {
   items: [], // 정리된 항목 목록
-  shape: 'cup',
+  shape: 'cup', // 홈에서 고른 뽑기 방식: 'cup' | 'capsule'
   hidden: [], // 선택지마다 숨긴 항목(섞인 순서)
   selected: -1,
   busy: false,
+  lastItems: null, // 저장된 마지막 목록 (없거나 깨졌으면 null)
+  useLast: false, // 홈의 "지난 목록 불러오기"가 켜졌는지
+  seq: 0, // 화면을 바꿀 때마다 늘어난다. 연출 도중 화면을 떠나면 늦게 도착한 결과를 버린다
 };
 
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function show(name) {
+  state.seq++;
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   window.scrollTo(0, 0);
 }
+
+/* ---------- 홈 ---------- */
+
+function enterHome() {
+  const last = loadLast();
+  const restored = last ? cleanItems(last.items) : null;
+  state.lastItems = restored?.ok ? restored.items : null;
+  state.useLast = false;
+  renderLastLink();
+  show('home');
+}
+
+function renderLastLink() {
+  const btn = $('last-list');
+  btn.hidden = !state.lastItems;
+  if (!state.lastItems) return;
+  const [a, b, ...rest] = state.lastItems;
+  const summary = `${a} · ${b}${rest.length ? ` 외 ${rest.length}개` : ''}`;
+  btn.textContent = state.useLast ? `✓ 지난 목록으로 (${summary})` : `지난 목록 불러오기 (${summary})`;
+  btn.setAttribute('aria-pressed', String(state.useLast));
+}
+
+$('last-list').addEventListener('click', () => {
+  state.useLast = !state.useLast;
+  renderLastLink();
+});
+
+document.querySelector('.modes').addEventListener('click', (e) => {
+  const mode = e.target.closest('.mode');
+  if (!mode) return;
+  state.shape = mode.dataset.shape;
+  enterWrite(state.useLast ? state.lastItems : []);
+});
+
+for (const btn of document.querySelectorAll('[data-home]')) btn.addEventListener('click', enterHome);
 
 /* ---------- 적기 ---------- */
 
@@ -115,8 +163,13 @@ $('start').addEventListener('click', () => {
   if (!result.ok) return;
   state.items = result.items;
   saveLast({ items: state.items, shape: state.shape });
-  enterPick();
+  enterPlay();
 });
+
+function enterPlay() {
+  if (state.shape === 'capsule') enterCapsule();
+  else enterPick();
+}
 
 /* ---------- 고르기 ---------- */
 
@@ -212,23 +265,68 @@ $('choose').addEventListener('click', () => {
   const choice = board.children[state.selected];
   choice.querySelector('.slip').textContent = item;
   board.classList.add('revealing');
-  setTimeout(() => showResult(item), REVEAL_MS);
+  const seq = state.seq;
+  setTimeout(() => {
+    if (seq === state.seq) showResult(item);
+  }, REVEAL_MS);
+});
+
+/* ---------- 캡슐 기계 ---------- */
+
+const machineStage = $('machine-stage');
+const machineMsg = $('machine-msg');
+
+function enterCapsule() {
+  state.busy = false;
+  for (const el of machineStage.querySelectorAll('.machine-svg, .out-capsule')) el.remove();
+  machineStage.insertAdjacentHTML('afterbegin', machineSVG(state.items.length, CUP_COLORS));
+  machineMsg.textContent = '';
+  machineMsg.classList.remove('on');
+  $('turn').disabled = false;
+  show('capsule');
+}
+
+async function turn() {
+  if (state.busy) return;
+  state.busy = true;
+  $('turn').disabled = true;
+  const seq = state.seq;
+  const item = pickOne(state.items);
+  const color = CUP_COLORS[Math.floor(Math.random() * CUP_COLORS.length)]; // 캡슐 색은 장식
+  if (!reducedMotion()) {
+    try {
+      await turnMachine(machineStage, color, () => {
+        machineMsg.textContent = '우와 나왔다!';
+        machineMsg.classList.add('on');
+      });
+    } catch {
+      // 연출이 끊겨도 결과는 보여 준다
+    }
+  }
+  if (seq === state.seq) showResult(item, color);
+}
+
+$('turn').addEventListener('click', turn);
+machineStage.addEventListener('click', (e) => {
+  if (e.target.closest('.machine-svg')) turn();
 });
 
 /* ---------- 결과 ---------- */
 
-function showResult(item) {
+function showResult(item, capsuleColor) {
   // 다시 뽑기마다 등장 애니메이션을 처음부터 돌리려고 무대를 새로 갈아 끼운다
   const stage = $('result-stage');
   const fresh = stage.cloneNode(true);
   stage.replaceWith(fresh);
+  fresh.classList.toggle('capsule', state.shape === 'capsule');
+  if (capsuleColor) fresh.style.setProperty('--capsule', capsuleColor);
   $('result-text').textContent = item;
   show('result');
   burstConfetti(fresh);
 }
 
 function burstConfetti(container) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (reducedMotion()) return;
   const { width, height } = container.getBoundingClientRect();
   const originX = width / 2;
   const originY = height * 0.62;
@@ -255,9 +353,10 @@ function burstConfetti(container) {
   }
 }
 
-$('again').addEventListener('click', enterPick);
-$('result-edit').addEventListener('click', () => enterWrite(state.items));
-$('pick-edit').addEventListener('click', () => enterWrite(state.items));
+$('again').addEventListener('click', enterPlay);
+for (const id of ['result-edit', 'pick-edit', 'capsule-edit']) {
+  $(id).addEventListener('click', () => enterWrite(state.items));
+}
 
 /* ---------- 시작 ---------- */
 
@@ -275,15 +374,10 @@ function setupBanner() {
 function start() {
   $('version').textContent = `v${VERSION}`;
   setupBanner();
-  const last = loadLast();
-  if (last) state.shape = last.shape;
-  const restored = last ? cleanItems(last.items) : null;
-  if (restored?.ok) {
-    state.items = restored.items;
-    enterPick();
-  } else {
-    enterWrite(last?.items ?? []);
-  }
+  $('art-cup').innerHTML = cupSVG(CUP_COLORS[0]);
+  $('art-capsule').innerHTML = machineSVG(7, CUP_COLORS);
+  // 저장된 목록이 있어도 항상 홈부터 (DEC-006)
+  enterHome();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
