@@ -2,7 +2,7 @@
 
 고민되는 것들을 적고, 종이컵이나 캡슐 뽑기로 하나를 골라 주는 작은 웹앱입니다.
 
-**https://createjyo.github.io/random-pick/**
+**https://vanillaunit.github.io/random-pick/**
 
 <p>
   <img src="screenshots/home.png" width="240" alt="홈: 캡슐과 종이컵 중 뽑는 방법 고르기" />
