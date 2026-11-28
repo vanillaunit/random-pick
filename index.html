@@ -35,7 +35,11 @@
 
     <main class="app">
       <section id="screen-home" class="screen" hidden>
-        <button id="menu-btn" class="menu-btn" type="button" popovertarget="app-menu" aria-label="메뉴">☰</button>
+        <button id="menu-btn" class="menu-btn" type="button" popovertarget="app-menu" aria-label="메뉴">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </button>
         <div id="app-menu" class="app-menu" popover>
           <button id="menu-lists" type="button">지난 목록 관리</button>
         </div>

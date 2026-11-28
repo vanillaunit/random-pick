@@ -318,8 +318,13 @@ button {
   border: 2px solid var(--ink);
   border-radius: 14px;
   background: #fff;
-  font-size: 20px;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.menu-btn svg {
+  width: 22px;
+  height: 22px;
 }
 .menu-btn:active {
   background: #f3ede0;
