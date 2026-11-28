@@ -35,9 +35,42 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 function show(name) {
   state.seq++;
   closeMenu();
+  hideToast();
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   window.scrollTo(0, 0);
 }
+
+/* ---------- 되돌리기 토스트 ---------- */
+
+// 바꾼 것은 곧바로 반영하고, 잠깐 되돌리기를 띄운다. 마지막 것 하나만 되돌린다. 화면을 옮기면 사라진다.
+const TOAST_MS = 4000;
+const toast = $('toast');
+let toastUndo = null;
+let toastTimer = 0;
+
+function showToast(text, onUndo) {
+  $('toast-text').textContent = text;
+  toastUndo = onUndo;
+  // 지금 화면의 아래 버튼 바로 위에 띄운다
+  const actions = document.querySelector('.screen:not([hidden]) .actions');
+  const top = actions ? actions.getBoundingClientRect().top : document.documentElement.clientHeight - 74;
+  toast.style.bottom = `${document.documentElement.clientHeight - top + 10}px`;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, TOAST_MS);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  toast.hidden = true;
+  toastUndo = null;
+}
+
+$('undo').addEventListener('click', () => {
+  const undo = toastUndo;
+  hideToast();
+  undo?.();
+});
 
 /* ---------- 홈 ---------- */
 
@@ -65,13 +98,18 @@ function enterHome() {
 // 지난 목록 드롭다운. "새로 적기"면 적기 화면이 빈 칸으로 열린다 (DEC-006)
 const lastSelect = $('last-select');
 
-function renderLastSelect() {
-  $('last-pick').hidden = !state.lists.length;
-  lastSelect.replaceChildren(
-    new Option('새로 적기', ''),
+// 지난 목록 드롭다운(홈·적기 화면)을 채운다. 첫 칸은 placeholder, 나머지 값은 state.lists의 번호
+function fillListSelect(select, placeholder) {
+  select.closest('label').hidden = !state.lists.length;
+  select.replaceChildren(
+    new Option(placeholder, ''),
     ...state.lists.map((items, i) => new Option(summary(items), String(i))),
   );
-  lastSelect.value = '';
+  select.value = '';
+}
+
+function renderLastSelect() {
+  fillListSelect(lastSelect, '새로 적기');
   markLastSelect();
 }
 
@@ -140,7 +178,6 @@ document.addEventListener('click', unlock, true);
 const savedList = $('saved-lists');
 
 function enterLists() {
-  hideToast();
   state.lists = readLists();
   renderLists();
   show('lists');
@@ -164,17 +201,6 @@ function renderLists() {
     : '저장된 목록이 없어요';
 }
 
-// 지우면 곧바로 저장하고, 잠깐 되돌리기 토스트를 띄운다. 마지막으로 지운 것 하나만 되돌린다.
-const TOAST_MS = 4000;
-let removed = null; // { items, index }
-let toastTimer = 0;
-
-function hideToast() {
-  clearTimeout(toastTimer);
-  $('toast').hidden = true;
-  removed = null;
-}
-
 savedList.addEventListener('click', (e) => {
   const del = e.target.closest('.del');
   if (!del) return;
@@ -182,19 +208,11 @@ savedList.addEventListener('click', (e) => {
   const [items] = state.lists.splice(index, 1);
   saveLists(state.lists);
   renderLists();
-  removed = { items, index };
-  $('toast-text').textContent = `‘${summary(items)}’ 지웠어요`;
-  $('toast').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, TOAST_MS);
-});
-
-$('undo').addEventListener('click', () => {
-  if (!removed) return;
-  state.lists.splice(removed.index, 0, removed.items);
-  saveLists(state.lists);
-  renderLists();
-  hideToast();
+  showToast(`‘${summary(items)}’ 지웠어요`, () => {
+    state.lists.splice(index, 0, items);
+    saveLists(state.lists);
+    renderLists();
+  });
 });
 
 $('add-list').addEventListener('click', () => enterWrite([], 'save'));
@@ -212,12 +230,30 @@ function enterWrite(prefill = [], mode = 'play') {
   $('start').textContent = save ? '저장' : '뽑으러 가기';
   $('write-back').textContent = save ? '‹ 목록' : '‹ 홈';
   $('write-back').setAttribute('aria-label', save ? '지난 목록 관리로' : '홈으로');
-  list.replaceChildren();
-  const rows = Math.max(MIN_ITEMS, prefill.length);
-  for (let i = 0; i < rows; i++) addRow(prefill[i] ?? '');
-  validate();
+  state.lists = readLists();
+  fillListSelect(writeSelect, '불러오기');
+  fillRows(prefill);
   show('write');
 }
+
+function fillRows(items) {
+  list.replaceChildren();
+  const rows = Math.max(MIN_ITEMS, items.length);
+  for (let i = 0; i < rows; i++) addRow(items[i] ?? '');
+  validate();
+}
+
+// 적기 화면에서 지난 목록을 고르면 칸을 그 목록으로 바꾼다. 같은 목록을 또 고를 수 있게 다시 "불러오기"로 돌린다.
+// 적어 둔 게 있었으면 되돌리기를 띄운다.
+const writeSelect = $('write-last-select');
+writeSelect.addEventListener('change', () => {
+  if (writeSelect.value === '') return;
+  const items = state.lists[Number(writeSelect.value)];
+  const before = rawValues();
+  fillRows(items);
+  writeSelect.value = '';
+  if (before.some((v) => v.trim())) showToast(`‘${summary(items)}’ 불러왔어요`, () => fillRows(before));
+});
 
 function addRow(value = '') {
   const li = document.createElement('li');
