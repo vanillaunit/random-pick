@@ -7,7 +7,7 @@
 <p>
   <img src="screenshots/home.png" width="240" alt="홈: 캡슐과 종이컵 중 뽑는 방법 고르기" />
   <img src="screenshots/capsule.png" width="240" alt="캡슐 기계: 돌리기를 누르면 캡슐 하나가 나온다" />
-  <img src="screenshots/capsule-result.png" width="240" alt="캡슐 결과: 뚜껑이 열리고 결과가 적힌 종이가 나온다" />
+  <img src="screenshots/capsule-result.png" width="240" alt="캡슐 결과: 캡슐이 입을 벌리고 결과가 적힌 쪽지가 나온다" />
 </p>
 
 - 홈 화면에 추가하면 앱처럼 쓸 수 있습니다.
