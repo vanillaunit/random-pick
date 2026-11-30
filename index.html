@@ -22,7 +22,10 @@
         <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" />
         <feDisplacementMap in="SourceGraphic" scale="2.5" />
       </filter>
-      <!-- 뒤로·홈 버튼 아이콘 -->
+      <!-- 드롭다운·뒤로·홈 버튼 아이콘 -->
+      <symbol id="icon-down" viewBox="0 0 24 24">
+        <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
       <symbol id="icon-back" viewBox="0 0 24 24">
         <path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
@@ -81,6 +84,7 @@
         <label id="last-pick" class="last-pick" hidden>
           <span class="last-pick-label">지난 목록</span>
           <select id="last-select"></select>
+          <svg class="select-icon" aria-hidden="true"><use href="#icon-down" /></svg>
         </label>
       </section>
 
@@ -104,6 +108,7 @@
         <label id="write-last" class="last-pick write-last" hidden>
           <span class="last-pick-label">지난 목록</span>
           <select id="write-last-select"></select>
+          <svg class="select-icon" aria-hidden="true"><use href="#icon-down" /></svg>
         </label>
         <ol id="item-list" class="item-list"></ol>
         <button id="add-item" class="btn-ghost" type="button">+ 칸 추가</button>
