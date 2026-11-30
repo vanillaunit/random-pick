@@ -31,6 +31,8 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
+  /* 홈 화면 앱에서 상태 막대·노치·홈 막대 밑으로 내용이 들어가지 않게 (아래는 .version이 맡는다) */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -97,7 +99,7 @@ button {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 10px;
+  padding: 22px 16px 14px;
   animation: screen-in 0.25s ease-out;
 }
 .screen[hidden] {
@@ -122,7 +124,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 18px;
 }
 .head-row .title {
   flex: 1;
@@ -131,7 +133,21 @@ button {
 }
 .btn-home {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
   padding: 0 12px;
+}
+.home-icon {
+  width: 20px;
+  height: 20px;
+  /* 몸통이 아래에 몰린 모양이라 기하 중심보다 낮아 보여서 눈대중으로 올린다 */
+  transform: translateY(-1px);
+}
+.back-icon {
+  width: 16px;
+  height: 16px;
+  margin-left: -4px;
 }
 
 .actions {
@@ -179,15 +195,19 @@ button {
 }
 
 .btn-ghost {
-  align-self: flex-start;
+  align-self: center;
   min-height: 44px;
-  margin-top: 4px;
-  padding: 0 6px;
-  border: none;
-  background: none;
+  margin-top: 6px;
+  padding: 0 22px;
+  border: 2px dashed var(--ink);
+  border-radius: 999px;
+  background: #fff;
   font-size: 16px;
-  font-weight: 700;
-  color: var(--muted);
+  font-weight: 800;
+  color: var(--ink);
+}
+.btn-ghost:active {
+  background: #f3ede0;
 }
 .btn-ghost[hidden] {
   display: none;
@@ -319,7 +339,7 @@ button {
 }
 .menu-btn {
   position: absolute;
-  top: 12px;
+  top: 22px;
   right: 14px;
   width: 44px;
   height: 44px;
@@ -535,6 +555,10 @@ button {
 }
 .msg.error {
   color: var(--danger);
+}
+/* 적기 화면: 가운데 놓인 칸 추가 버튼과 줄을 맞춘다 */
+#write-msg {
+  text-align: center;
 }
 
 /* ---------- 고르기 ---------- */
@@ -786,7 +810,8 @@ button {
   z-index: 5;
 }
 
-/* 캡슐로 뽑았을 때: 동그란 캡슐의 뚜껑이 열리고, 결과가 적힌 종이가 틈에서 올라온다 */
+/* 캡슐로 뽑았을 때: 오른쪽 끝을 경첩 삼아 위아래로 벌어져 왼쪽을 향한 ">" 모양 입이 되고,
+   결과가 적힌 종이가 그 입에서 왼쪽으로 밀려 나온다. --s는 캡슐 지름, --edge는 캡슐 오른쪽 끝과 무대 오른쪽 사이 */
 .result-capsule {
   display: none;
 }
@@ -794,63 +819,77 @@ button {
   display: none;
 }
 .result-stage.capsule .result-capsule {
+  --s: min(40vw, 150px);
+  --edge: calc(var(--s) * 0.06 + 20px);
   display: block;
   position: relative;
-  width: min(52vw, 190px);
-  aspect-ratio: 1;
-  margin-top: 80px;
+  width: min(88vw, 330px);
+  height: calc(var(--s) * 1.5);
   animation: card-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 .result-capsule svg {
   position: absolute;
-  inset: 0;
   z-index: 2;
-  width: 100%;
-  height: 100%;
+  top: calc(50% - var(--s) / 2);
+  right: var(--edge);
+  width: var(--s);
+  height: var(--s);
   overflow: visible;
+  transform-origin: 90% 50%;
 }
-.result-capsule .lid {
-  transform-box: view-box;
-  transform-origin: 90px 50px;
+.result-capsule .capsule-lid {
   animation: lid-open 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) 0.35s both;
+}
+.result-capsule .capsule-base {
+  animation: base-open 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) 0.35s both;
 }
 @keyframes lid-open {
   to {
-    transform: translate(2px, 0) rotate(100deg);
+    transform: rotate(40deg);
   }
 }
-/* 종이가 보이는 창: 아래 끝이 캡슐 가운데 틈 */
-.slip-window {
+@keyframes base-open {
+  to {
+    transform: rotate(-40deg);
+  }
+}
+/* 종이: 입 안에서 작게 시작해 왼쪽으로 튀어나와 입 바로 앞에 놓인다.
+   오른쪽 끝은 벌어진 입 끝(캡슐 오른쪽 끝에서 0.71s)보다 조금 안쪽, 너비는 글자에 맞춘다 */
+.slip {
   position: absolute;
   z-index: 1;
-  left: 14%;
-  right: 14%;
-  bottom: 50%;
-  height: 300px;
-  overflow: hidden;
+  inset: 0;
 }
 .paper {
+  --gap: calc(var(--edge) + var(--s) * 0.68);
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -16px;
-  min-height: 100px;
+  top: 50%;
+  right: var(--gap);
+  max-width: calc(100% - var(--gap) - 4px);
+  min-width: calc(var(--s) * 0.95);
+  min-height: calc(var(--s) * 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 10px 30px;
+  padding: 14px 16px;
   border: 3px solid var(--ink);
-  border-radius: 6px 6px 0 0;
+  border-radius: 6px;
   background: #fff repeating-linear-gradient(transparent 0 29px, #efe7d8 29px 31px);
-  animation: paper-up 0.7s cubic-bezier(0.3, 1.2, 0.5, 1) 0.85s both;
+  transform: translateY(-50%) rotate(-3deg);
+  transform-origin: right center;
+  animation: paper-out 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) 0.85s both;
 }
-@keyframes paper-up {
+@keyframes paper-out {
   from {
-    transform: translateY(100%);
+    transform: translate(calc(var(--s) * 0.5), -50%) scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
   }
 }
 #paper-text {
-  font-size: clamp(22px, 7.5vw, 30px);
+  font-size: clamp(20px, 6.5vw, 28px);
   font-weight: 900;
   line-height: 1.2;
   text-align: center;
@@ -861,7 +900,7 @@ button {
 /* ---------- 버전 ---------- */
 .version {
   flex: none;
-  padding: 0 0 max(4px, env(safe-area-inset-bottom));
+  padding: 0 0 max(12px, env(safe-area-inset-bottom));
   font-size: 11px;
   text-align: center;
   color: #b5ac9c;

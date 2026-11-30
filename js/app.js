@@ -1,7 +1,7 @@
 import { shuffle, pickOne } from './pick.js';
 import { cleanItems, MAX_ITEMS, MAX_LENGTH, MIN_ITEMS } from './list.js';
 import { loadLists, saveLists, pushList, MAX_LISTS } from './store.js';
-import { machineSVG, capsuleSVG, turnMachine } from './capsule.js';
+import { machineSVG, capsuleHalves, turnMachine } from './capsule.js';
 import { play, setSound, soundOn, unlock } from './sound.js';
 import { VERSION } from './version.js';
 
@@ -222,13 +222,16 @@ for (const btn of document.querySelectorAll('[data-home]')) btn.addEventListener
 /* ---------- 적기 ---------- */
 
 const list = $('item-list');
+// 적기 화면 뒤로 버튼: 평소엔 HTML에 적힌 < 홈 아이콘, 목록 저장 중엔 < 목록
+const HOME_LABEL = $('write-back').innerHTML;
+const LISTS_LABEL = `${$('write-back').querySelector('.back-icon').outerHTML}목록`;
 
 function enterWrite(prefill = [], mode = 'play') {
   state.writeMode = mode;
   const save = mode === 'save';
   $('write-title').textContent = save ? '새 목록을 적어요' : '뽑을 것을 적어요';
   $('start').textContent = save ? '저장' : '뽑으러 가기';
-  $('write-back').textContent = save ? '‹ 목록' : '‹ 홈';
+  $('write-back').innerHTML = save ? LISTS_LABEL : HOME_LABEL;
   $('write-back').setAttribute('aria-label', save ? '지난 목록 관리로' : '홈으로');
   state.lists = readLists();
   fillListSelect(writeSelect, '불러오기');
@@ -470,11 +473,12 @@ async function turn() {
   $('turn').disabled = true;
   const seq = state.seq;
   const item = pickOne(state.items);
-  const color = CUP_COLORS[Math.floor(Math.random() * CUP_COLORS.length)]; // 캡슐 색은 장식
+  // 캡슐 색은 장식. 연출이 돌면 통에서 빠진 공의 색을 쓴다
+  let color = CUP_COLORS[Math.floor(Math.random() * CUP_COLORS.length)];
   play('crank');
   if (!reducedMotion()) {
     try {
-      await turnMachine(machineStage, color, () => {
+      color = await turnMachine(machineStage, () => {
         machineMsg.textContent = '우와 나왔다!';
         machineMsg.classList.add('on');
         play('pop');
@@ -505,8 +509,12 @@ function showResult(item, capsuleColor) {
   $('paper-text').textContent = item;
   // 캡슐: 동그란 캡슐의 뚜껑이 열리고 결과가 적힌 종이가 올라온다
   const art = $('result-capsule');
-  art.querySelector('svg')?.remove();
-  if (capsule) art.insertAdjacentHTML('beforeend', capsuleSVG(capsuleColor ?? CUP_COLORS[0]));
+  for (const svg of art.querySelectorAll('svg')) svg.remove();
+  if (capsule) {
+    const { lid, base } = capsuleHalves(capsuleColor ?? CUP_COLORS[0]);
+    art.insertAdjacentHTML('afterbegin', lid);
+    art.insertAdjacentHTML('beforeend', base);
+  }
   show('result');
   burstConfetti(fresh);
   // 캡슐은 결과 화면에서 뚜껑이 열리고(0.35초) 종이가 올라온 뒤에 빵빠레

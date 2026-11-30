@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <title>랜덤뽑기</title>
     <meta name="theme-color" content="#fffaf0" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -22,6 +22,13 @@
         <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" />
         <feDisplacementMap in="SourceGraphic" scale="2.5" />
       </filter>
+      <!-- 뒤로·홈 버튼 아이콘 -->
+      <symbol id="icon-back" viewBox="0 0 24 24">
+        <path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-home" viewBox="0 0 24 24">
+        <path d="M12 3.5 3 11.2c-.5.4-.2 1.1.4 1.1H5.2v7.2c0 .8.6 1.5 1.5 1.5H10v-5.2h4V21h3.3c.9 0 1.5-.7 1.5-1.5v-7.2h1.8c.6 0 .9-.7.4-1.1Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+      </symbol>
     </svg>
 
     <aside id="install-banner" class="banner" hidden>
@@ -79,7 +86,7 @@
 
       <section id="screen-lists" class="screen" hidden>
         <div class="head-row">
-          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로"><svg class="back-icon" aria-hidden="true"><use href="#icon-back" /></svg><svg class="home-icon" aria-hidden="true"><use href="#icon-home" /></svg></button>
           <h1 class="title">지난 목록 관리</h1>
         </div>
         <ul id="saved-lists" class="saved-lists"></ul>
@@ -91,7 +98,7 @@
 
       <section id="screen-write" class="screen" hidden>
         <div class="head-row">
-          <button id="write-back" class="btn-small btn-home" type="button" aria-label="홈으로">‹ 홈</button>
+          <button id="write-back" class="btn-small btn-home" type="button" aria-label="홈으로"><svg class="back-icon" aria-hidden="true"><use href="#icon-back" /></svg><svg class="home-icon" aria-hidden="true"><use href="#icon-home" /></svg></button>
           <h1 id="write-title" class="title">뽑을 것을 적어요</h1>
         </div>
         <label id="write-last" class="last-pick write-last" hidden>
@@ -108,7 +115,7 @@
 
       <section id="screen-pick" class="screen" hidden>
         <div class="head-row">
-          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로"><svg class="back-icon" aria-hidden="true"><use href="#icon-back" /></svg><svg class="home-icon" aria-hidden="true"><use href="#icon-home" /></svg></button>
           <h1 class="title">골라봐!</h1>
           <button id="pick-edit" class="btn-small" type="button">목록 바꾸기</button>
         </div>
@@ -120,7 +127,7 @@
 
       <section id="screen-capsule" class="screen" hidden>
         <div class="head-row">
-          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로"><svg class="back-icon" aria-hidden="true"><use href="#icon-back" /></svg><svg class="home-icon" aria-hidden="true"><use href="#icon-home" /></svg></button>
           <h1 class="title">돌려봐!</h1>
           <button id="capsule-edit" class="btn-small" type="button">목록 바꾸기</button>
         </div>
@@ -134,12 +141,12 @@
 
       <section id="screen-result" class="screen" hidden>
         <div class="head-row">
-          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로">‹ 홈</button>
+          <button class="btn-small btn-home" type="button" data-home aria-label="홈으로"><svg class="back-icon" aria-hidden="true"><use href="#icon-back" /></svg><svg class="home-icon" aria-hidden="true"><use href="#icon-home" /></svg></button>
         </div>
         <div id="result-stage" class="result-stage">
           <p class="wow">와~</p>
           <div id="result-capsule" class="result-capsule">
-            <div class="slip-window">
+            <div class="slip">
               <div class="paper"><span id="paper-text"></span></div>
             </div>
           </div>
